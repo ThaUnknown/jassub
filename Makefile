@@ -52,12 +52,46 @@ else
 
 endif
 
+# Features libass does not use, remove a name to enable it again
+
+# See lib/freetype/modules.cfg: old font formats, rasterizers, font cache and .Z/.bz2 fonts
+# autofit and pshinter affect glyph metrics, gzip is needed for WOFF 1
+FREETYPE_DISABLED_MODULES ?= \
+	cid pfr type1 type42 winfonts pcf bdf \
+	smooth raster svg sdf \
+	cache lzw bzip2
+
+# See lib/freetype/include/freetype/config/ftoption.h
+# SVG and COLOR_LAYERS are for color emoji fonts, not ASS drawings
+FREETYPE_DISABLED_OPTIONS ?= \
+	FT_CONFIG_OPTION_SVG \
+	TT_CONFIG_OPTION_COLOR_LAYERS \
+	TT_CONFIG_OPTION_BDF \
+	FT_CONFIG_OPTION_INCREMENTAL \
+	FT_CONFIG_OPTION_ENVIRONMENT_PROPERTIES \
+	FT_CONFIG_OPTION_USE_LZW
+
+# See lib/harfbuzz/src/hb-config.hh
+# HB_NO_AAT breaks some macOS fonts, HB_NO_LEGACY removes kerning from old fonts
+HARFBUZZ_DISABLED_FEATURES ?= \
+	HB_NO_CFF HB_NO_COLOR HB_NO_DRAW HB_NO_PAINT \
+	HB_NO_MATH HB_NO_META HB_NO_METRICS HB_NO_NAME HB_NO_STYLE HB_NO_OT_FONT_GLYPH_NAMES \
+	HB_NO_BUFFER_MESSAGE HB_NO_BUFFER_SERIALIZE HB_NO_BUFFER_VERIFY HB_NO_GETENV \
+	HB_NO_FALLBACK_SHAPE
+
 all: jassub
 jassub: dist
 
-.PHONY: all jassub dist
+.PHONY: all jassub dist FORCE
 
 include functions.mk
+
+# Rebuild only when a list changes
+$(BUILD_LIB_DIR)/freetype.disabled: DISABLED = $(strip $(FREETYPE_DISABLED_MODULES) $(FREETYPE_DISABLED_OPTIONS))
+$(BUILD_LIB_DIR)/harfbuzz.disabled: DISABLED = $(strip $(HARFBUZZ_DISABLED_FEATURES))
+$(BUILD_LIB_DIR)/freetype.disabled $(BUILD_LIB_DIR)/harfbuzz.disabled: FORCE
+	@mkdir -p $(BUILD_LIB_DIR)
+	@echo '$(DISABLED)' | cmp -s - $@ || echo '$(DISABLED)' > $@
 
 # FriBidi
 $(BUILD_LIB_DIR)/fribidi/configure: lib/fribidi $(wildcard $(BASE_DIR)build/patches/fribidi/*.patch)
@@ -87,8 +121,17 @@ $(DIST_DIR)/lib/libbrotlicommon.a: $(BUILD_LIB_DIR)/brotli/configured
 
 
 # Freetype without Harfbuzz
-$(BUILD_LIB_DIR)/freetype/configure: lib/freetype $(wildcard $(BASE_DIR)build/patches/freetype/*.patch)
+$(BUILD_LIB_DIR)/freetype/configure: lib/freetype $(BUILD_LIB_DIR)/freetype.disabled $(wildcard $(BASE_DIR)build/patches/freetype/*.patch)
 	$(call PREPARE_SRC_PATCHED,freetype)
+	cd $(BUILD_LIB_DIR)/freetype && dos2unix -q modules.cfg include/freetype/config/ftoption.h
+	cd $(BUILD_LIB_DIR)/freetype && for module in $(FREETYPE_DISABLED_MODULES); do \
+		grep -q "_MODULES += $$module\$$" modules.cfg || { echo "FreeType has no module $$module"; exit 1; }; \
+		sed -i "/_MODULES += $$module\$$/d" modules.cfg; \
+	done
+	cd $(BUILD_LIB_DIR)/freetype/include/freetype/config && for option in $(FREETYPE_DISABLED_OPTIONS); do \
+		grep -q "^#define $$option\$$" ftoption.h || { echo "FreeType has no option $$option"; exit 1; }; \
+		sed -i "/^#define $$option\$$/d" ftoption.h; \
+	done
 	cd $(BUILD_LIB_DIR)/freetype && $(RECONF_AUTO)
 
 $(BUILD_LIB_DIR)/freetype/build_hb/dist_hb/lib/libfreetype.a: $(DIST_DIR)/lib/libbrotlidec.a $(BUILD_LIB_DIR)/freetype/configure
@@ -115,7 +158,7 @@ $(BUILD_LIB_DIR)/harfbuzz/configure: lib/harfbuzz $(wildcard $(BASE_DIR)build/pa
 	$(call PREPARE_SRC_PATCHED,harfbuzz)
 	cd $(BUILD_LIB_DIR)/harfbuzz && $(RECONF_AUTO)
 
-$(DIST_DIR)/lib/libharfbuzz.a: $(BUILD_LIB_DIR)/freetype/build_hb/dist_hb/lib/libfreetype.a $(BUILD_LIB_DIR)/harfbuzz/configure
+$(DIST_DIR)/lib/libharfbuzz.a: $(BUILD_LIB_DIR)/freetype/build_hb/dist_hb/lib/libfreetype.a $(BUILD_LIB_DIR)/harfbuzz/configure $(BUILD_LIB_DIR)/harfbuzz.disabled
 	$(call PREPARE_SRC_PATCHED,harfbuzz)
 	cd $(BUILD_LIB_DIR)/harfbuzz && $(RECONF_AUTO)
 	cd $(BUILD_LIB_DIR)/harfbuzz && \
@@ -127,15 +170,18 @@ $(DIST_DIR)/lib/libharfbuzz.a: $(BUILD_LIB_DIR)/freetype/build_hb/dist_hb/lib/li
 		--with-gobject=no \
 		--with-icu=no \
 		--with-graphite2=no \
+		CPPFLAGS="$(addprefix -D,$(HARFBUZZ_DISABLED_FEATURES))" \
 	&& \
 	cd src && \
 	$(JASSUB_MAKE) install-libLTLIBRARIES install-pkgincludeHEADERS install-pkgconfigDATA
 
 # Freetype with Harfbuzz
+# -Os is not measurably slower here, libass caches the glyphs
 $(DIST_DIR)/lib/libfreetype.a: $(DIST_DIR)/lib/libharfbuzz.a $(DIST_DIR)/lib/libbrotlidec.a
 	cd $(BUILD_LIB_DIR)/freetype && \
 	EM_PKG_CONFIG_PATH=$(PKG_CONFIG_PATH):$(BUILD_LIB_DIR)/freetype/build_hb/dist_hb/lib/pkgconfig \
 	$(call CONFIGURE_AUTO) \
+		CFLAGS="$(CFLAGS) -Os" \
 		--with-brotli=yes \
 		--with-harfbuzz \
 		--with-zlib=no \
@@ -211,6 +257,8 @@ PERFORMANCE_ARGS = \
 
 # args for reducing size
 SIZE_ARGS = \
+		-fno-rtti \
+		-DEMSCRIPTEN_HAS_UNBOUND_TYPE_NAMES=0 \
 		-s POLYFILL=0 \
 		-s FILESYSTEM=0 \
 		-s AUTO_JS_LIBRARIES=0 \

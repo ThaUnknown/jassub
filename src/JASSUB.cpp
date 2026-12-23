@@ -8,6 +8,78 @@
 #include <vector>
 
 #include <emscripten/bind.h>
+#include <emscripten/em_js.h>
+#include <iconv.h>
+
+// Replaces the musl iconv, which adds 133 KB of tables and can not encode GBK, Big5 or Korean.
+// libass needs it for old CJK fonts without a Unicode cmap.
+
+// TextDecoder can not encode, so decode every code and invert the result.
+// One large decode is 5 times faster than one per code.
+EM_JS(void, fillCodePage, (uint16_t *table, int codePage), {
+  const forEachCode = visit => {
+    for (let code = 0x20; code <= 0xFF; code++) visit(code);
+    for (let lead = 0x81; lead <= 0xFE; lead++) {
+      // duplicate Shift-JIS rows
+      if (codePage == 932 && (lead == 0xED || lead == 0xEE)) continue;
+      for (let trail = 0x40; trail <= 0xFE; trail++) visit(lead << 8 | trail);
+    }
+  };
+
+  const lines = new Uint8Array(0x12000);
+  let size = 0;
+  forEachCode(code => {
+    if (code > 0xFF) lines[size++] = code >> 8;
+    lines[size++] = code;
+    lines[size++] = 10;
+  });
+
+  const decoder = new TextDecoder(({ 932: "shift_jis", 936: "gbk", 949: "euc-kr", 950: "big5" })[codePage]);
+  const text = decoder.decode(lines.subarray(0, size));
+  const result = HEAPU16.subarray(table >>> 1, (table >>> 1) + 0x10000);
+  let position = 0;
+  forEachCode(code => {
+    const character = text.charCodeAt(position++);
+    if (text.charCodeAt(position++) == 10) {
+      if (character != 0xFFFD && !result[character]) result[character] = code;
+    } else {
+      // invalid codes can decode to more than one character
+      while (text.charCodeAt(position++) != 10);
+    }
+  });
+});
+
+template <int codePage> static iconv_t codePageTable() {
+  static uint16_t *const table = [] {
+    uint16_t *memory = (uint16_t *)calloc(0x10000, sizeof(uint16_t));
+    if (memory) fillCodePage(memory, codePage);
+    return memory;
+  }();
+  return table ? table : (iconv_t)-1;
+}
+
+extern "C" iconv_t iconv_open(const char *to, const char *from) {
+  if (!strcmp(to, "CP932")) return codePageTable<932>();
+  if (!strcmp(to, "CP936")) return codePageTable<936>();
+  if (!strcmp(to, "CP949")) return codePageTable<949>();
+  if (!strcmp(to, "CP950")) return codePageTable<950>();
+  return (iconv_t)-1;
+}
+
+// libass converts one UTF-32LE character at a time
+extern "C" size_t iconv(iconv_t table, char **in, size_t *inLeft, char **out, size_t *outLeft) {
+  uint32_t character;
+  memcpy(&character, *in, sizeof(character));
+  uint16_t code = character <= 0xFFFF ? ((uint16_t *)table)[character] : 0;
+  if (!code) return (size_t)-1;
+  if (code > 0xFF) { *(*out)++ = code >> 8; --*outLeft; }
+  *(*out)++ = code; --*outLeft;
+  *in += sizeof(character); *inLeft -= sizeof(character);
+  return 0;
+}
+
+// libass calls this after every character, so keep the table
+extern "C" int iconv_close(iconv_t) { return 0; }
 
 int log_level = 3;
 

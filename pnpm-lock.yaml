@@ -18,14 +18,14 @@ importers:
         specifier: ^1.3.1
         version: 1.3.1
       akarisub:
-        specifier: ^1.1.7
-        version: 1.1.7
+        specifier: ^2.0.2
+        version: 2.0.2
       assjs:
-        specifier: ^0.1.9
-        version: 0.1.10
+        specifier: ^0.1.11
+        version: 0.1.11
       jassub:
-        specifier: ^2.5.39
-        version: 2.5.39
+        specifier: ^2.5.40
+        version: 2.5.40
       lfa-ponyfill:
         specifier: ^1.1.1
         version: 1.1.1
@@ -616,8 +616,8 @@ packages:
   ajv@6.15.0:
     resolution: {integrity: sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==}
 
-  akarisub@1.1.7:
-    resolution: {integrity: sha512-hwKry1Sm/27Ii1AwGo+HChsVCCEd3YtGdeOeYE1oo6C+Xje4wM1j+1MTqMPeMRRtQXXlb2wsbMJ2gSIt/Xy24A==}
+  akarisub@2.0.2:
+    resolution: {integrity: sha512-EUW4GaHzDb/D1yWrIEmmOv6/ZIVoHvibNisvwsarIMUw8XiqyEXy/FfnNqcKXa94siL60FQenmonmm/txvkOGA==}
     engines: {node: '>=18'}
 
   ansi-styles@4.3.0:
@@ -659,8 +659,8 @@ packages:
     resolution: {integrity: sha512-BNoCY6SXXPQ7gF2opIP4GBE+Xw7U+pHMYKuzjgCN3GwiaIR09UUeKfheyIry77QtrCBlC0KK0q5/TER/tYh3PQ==}
     engines: {node: '>= 0.4'}
 
-  assjs@0.1.10:
-    resolution: {integrity: sha512-pzJ+LVqAypIb+JjfvYn/LID7xrMOydTpjZ2U53m6nWa5VqPMkKtGBB7xHF6p0Y9UBtsiW3ehY9JQsgCDLXg/ow==}
+  assjs@0.1.11:
+    resolution: {integrity: sha512-v7oLtM82shGpFppZ1bKedAp1IC3RBAC7dNGRKgo59Xr1mZKDfpYz2W2zyP1jeiYHxnBUgApZkdVLHahVX0nmXQ==}
 
   async-function@1.0.0:
     resolution: {integrity: sha512-hsU18Ae8CDTR6Kgu9DYf0EbCr/a5iGL0rytQDobUcdpYOKokk8LEjVphnXkDkgpi0wYVsqrXuP0bZxJaTqdgoA==}
@@ -1239,8 +1239,8 @@ packages:
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
-  jassub@2.5.39:
-    resolution: {integrity: sha512-3o0XAl7dw2MYgB7kOK8l+RsMYdB/HwCn9awWVT9QF8hz6swx5xS5xxl3jgFv6QPketVLbKnPIus3mr7Ql/a1aA==}
+  jassub@2.5.40:
+    resolution: {integrity: sha512-sIFmB0QtfxOa/Glc+iW6Tx4o41nDXyrDCyO88ALKyRlYw33KQdZBZGtXu0XNT/hpIc5tyT9w/vdX/Fo5KqEyGA==}
 
   js-yaml@4.3.2:
     resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
@@ -2238,7 +2238,7 @@ snapshots:
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
 
-  akarisub@1.1.7: {}
+  akarisub@2.0.2: {}
 
   ansi-styles@4.3.0:
     dependencies:
@@ -2300,7 +2300,7 @@ snapshots:
       get-intrinsic: 1.3.0
       is-array-buffer: 3.0.5
 
-  assjs@0.1.10: {}
+  assjs@0.1.11: {}
 
   async-function@1.0.0: {}
 
@@ -3027,7 +3027,7 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  jassub@2.5.39:
+  jassub@2.5.40:
     dependencies:
       abslink: 1.3.1
       lfa-ponyfill: 1.1.1

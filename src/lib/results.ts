@@ -22,11 +22,11 @@ export interface Result {
 }
 
 export const results: Record<ResultKey, Result> = {
-  'jassub-variable': { frametime: 0.25 },
-  'jassub-high': { frametime: 0.21 },
+  'jassub-variable': { frametime: 0.21 },
+  'jassub-high': { frametime: 0.15 },
   'jassub-simple': { frametime: 1.65 },
-  'jassub-fate': { frametime: 2.31 },
-  'jassub-beastars': { frametime: 5.50 },
+  'jassub-fate': { frametime: 1.97 },
+  'jassub-beastars': { frametime: 5.52 },
   'jassub-kusriya': { frametime: 5.27 },
   'jsso-variable': { frametime: 1, notes: ['*'] },
   'jsso-high': { frametime: 1, notes: ['*'] },
@@ -55,7 +55,7 @@ export const results: Record<ResultKey, Result> = {
   'akarisub-variable': { frametime: 0.07 },
   'akarisub-high': { frametime: 0.04, notes: ['*'] },
   'akarisub-simple': { frametime: 3.56 },
-  'akarisub-fate': { frametime: 10.67 },
-  'akarisub-beastars': { frametime: 45.61 },
+  'akarisub-fate': { frametime: 7.27 },
+  'akarisub-beastars': { frametime: 14.62, notes: ['*', '+'] },
   'akarisub-kusriya': { frametime: 33.04 }
 }

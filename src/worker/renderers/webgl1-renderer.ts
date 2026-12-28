@@ -12,16 +12,16 @@ attribute vec2 a_quadPos;
 
 uniform vec2 u_resolution;
 uniform vec2 u_atlasSize;
+uniform mat3 u_colorMatrix;
+uniform vec3 u_colorOffset;
 
 // Per-image attributes
 attribute vec4 a_destRect;  // x, y, w, h
 attribute vec2 a_srcXY;     // atlas x, y
 attribute vec4 a_color;     // r, g, b, a
 
-varying highp vec2 v_quadPos;
-varying highp vec2 v_srcUV;
-varying highp vec2 v_sizeUV;
-varying mediump vec4 v_color;
+varying highp vec2 v_uv;
+varying mediump vec4 v_color; // premultiplied
 
 void main() {
   vec2 pixelPos = a_destRect.xy + a_quadPos * a_destRect.zw;
@@ -29,10 +29,15 @@ void main() {
   clipPos.y = -clipPos.y;
 
   gl_Position = vec4(clipPos, 0.0, 1.0);
-  v_quadPos = a_quadPos;
-  v_srcUV = a_srcXY / u_atlasSize;
-  v_sizeUV = a_destRect.zw / u_atlasSize;
-  v_color = a_color;
+  v_uv = (a_srcXY + a_quadPos * a_destRect.zw) / u_atlasSize;
+
+  // The color is the same for the full image, so convert it once per vertex and not once per pixel.
+  // Convert to the color space of the video (identity if no conversion needed)
+  vec3 correctedColor = clamp(u_colorMatrix * a_color.rgb + u_colorOffset, 0.0, 1.0);
+
+  // libass color alpha: 0 = opaque, 255 = transparent (inverted)
+  float alpha = 1.0 - a_color.a;
+  v_color = vec4(correctedColor * alpha, alpha);
 }
 `
 
@@ -48,29 +53,13 @@ const FRAGMENT_SHADER = /* glsl */`
 precision PRECISION float;
 
 uniform sampler2D u_tex;
-uniform mat3 u_colorMatrix;
-uniform vec3 u_colorOffset;
 
-varying PRECISION vec2 v_quadPos;
-varying PRECISION vec2 v_srcUV;
-varying PRECISION vec2 v_sizeUV;
+varying PRECISION vec2 v_uv;
 varying mediump vec4 v_color;
 
 void main() {
   // The alpha channel contains the mask.
-  float mask = texture2D(u_tex, v_srcUV + v_quadPos * v_sizeUV).a;
-
-  // Convert to the color space of the video (identity if no conversion needed)
-  vec3 correctedColor = clamp(u_colorMatrix * v_color.rgb + u_colorOffset, 0.0, 1.0);
-
-  // libass color alpha: 0 = opaque, 255 = transparent (inverted)
-  float colorAlpha = 1.0 - v_color.a;
-
-  // Final alpha = colorAlpha * mask
-  float a = colorAlpha * mask;
-
-  // Premultiplied alpha output
-  gl_FragColor = vec4(correctedColor * a, a);
+  gl_FragColor = v_color * texture2D(u_tex, v_uv).a;
 }
 `
 
@@ -98,7 +87,6 @@ const QUAD_POSITIONS = new Float32Array([
 ])
 
 interface WebGL1AtlasItem extends AtlasItem {
-  packW: number
   uploadStrided: boolean
 }
 

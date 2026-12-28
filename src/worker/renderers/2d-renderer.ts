@@ -51,7 +51,7 @@ export class Canvas2DRenderer extends CanvasRendererBase {
     let maxWidth = 0
     let maxHeight = 0
     for (const img of images) {
-      items.push({ img, sourceKey: 0, x: 0, y: 0, layer: 0 })
+      items.push({ img, packW: img.w, sourceKey: 0, x: 0, y: 0, layer: 0 })
       maxWidth = Math.max(maxWidth, img.w)
       maxHeight = Math.max(maxHeight, img.h)
     }

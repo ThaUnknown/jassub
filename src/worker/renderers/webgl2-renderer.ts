@@ -8,16 +8,9 @@ import type { ASSImage } from '../util.ts'
 const VERTEX_SHADER = /* glsl */`#version 300 es
 precision highp float;
 
-const vec2 QUAD_POSITIONS[6] = vec2[6](
-  vec2(0.0, 0.0),
-  vec2(1.0, 0.0),
-  vec2(0.0, 1.0),
-  vec2(1.0, 0.0),
-  vec2(1.0, 1.0),
-  vec2(0.0, 1.0)
-);
-
 uniform vec2 u_resolution;
+uniform mat3 u_colorMatrix;
+uniform vec3 u_colorOffset;
 
 // Instance attributes
 in vec4 a_destRect;  // x, y, w, h
@@ -25,24 +18,28 @@ in vec2 a_srcXY;     // atlas x, y
 in vec4 a_color;     // r, g, b, a
 in float a_layer;    // atlas layer
 
-flat out vec2 v_destXY;
-flat out vec4 v_color;
-flat out vec2 v_texSize;
-flat out vec2 v_srcXY;
-flat out float v_layer;
+out vec3 v_texel;      // atlas x, y, layer
+flat out vec4 v_color; // premultiplied
 
 void main() {
-  vec2 quadPos = QUAD_POSITIONS[gl_VertexID];
+  // triangle strip corners: (0, 0), (1, 0), (0, 1), (1, 1)
+  vec2 quadPos = vec2(gl_VertexID & 1, gl_VertexID >> 1);
   vec2 pixelPos = a_destRect.xy + quadPos * a_destRect.zw;
   vec2 clipPos = (pixelPos / u_resolution) * 2.0 - 1.0;
   clipPos.y = -clipPos.y;
 
   gl_Position = vec4(clipPos, 0.0, 1.0);
-  v_destXY = a_destRect.xy;
-  v_color = a_color;
-  v_texSize = a_destRect.zw;
-  v_srcXY = a_srcXY;
-  v_layer = a_layer;
+  // Images are drawn 1:1 on whole pixels, so x and y interpolate to the center of a texel.
+  // The 0.5 keeps the layer away from a whole number too, so a small interpolation error can not change it.
+  v_texel = vec3(a_srcXY + quadPos * a_destRect.zw, a_layer + 0.5);
+
+  // The color is the same for the full image, so convert it once per vertex and not once per pixel.
+  // Convert to the color space of the video (identity if no conversion needed)
+  vec3 correctedColor = clamp(u_colorMatrix * a_color.rgb + u_colorOffset, 0.0, 1.0);
+
+  // libass color alpha: 0 = opaque, 255 = transparent (inverted)
+  float alpha = 1.0 - a_color.a;
+  v_color = vec4(correctedColor * alpha, alpha);
 }
 `
 
@@ -52,48 +49,14 @@ precision highp float;
 precision highp sampler2DArray;
 
 uniform sampler2DArray u_atlas;
-uniform mat3 u_colorMatrix;
-uniform vec3 u_colorOffset;
-uniform vec2 u_resolution;
 
-flat in vec2 v_destXY;
+in vec3 v_texel;
 flat in vec4 v_color;
-flat in vec2 v_texSize;
-flat in vec2 v_srcXY;
-flat in float v_layer;
 
 out vec4 fragColor;
 
 void main() {
-  // Flip Y: WebGL's gl_FragCoord.y is 0 at bottom, but destXY.y is from top
-  vec2 fragPos = vec2(gl_FragCoord.x, u_resolution.y - gl_FragCoord.y);
-
-  // Calculate local position within the quad (screen coords)
-  vec2 localPos = fragPos - v_destXY;
-
-  // Convert to integer texel coordinates for texelFetch
-  ivec2 texCoord = ivec2(floor(localPos));
-
-  // Bounds check (prevents out-of-bounds access)
-  ivec2 texSizeI = ivec2(v_texSize);
-  if (texCoord.x < 0 || texCoord.y < 0 || texCoord.x >= texSizeI.x || texCoord.y >= texSizeI.y) {
-    discard;
-  }
-
-  // texelFetch: integer coords, no interpolation, no precision issues
-  float mask = texelFetch(u_atlas, ivec3(ivec2(v_srcXY) + texCoord, int(v_layer)), 0).r;
-
-  // Convert to the color space of the video (identity if no conversion needed)
-  vec3 correctedColor = clamp(u_colorMatrix * v_color.rgb + u_colorOffset, 0.0, 1.0);
-
-  // libass color alpha: 0 = opaque, 255 = transparent (inverted)
-  float colorAlpha = 1.0 - v_color.a;
-
-  // Final alpha = colorAlpha * mask
-  float a = colorAlpha * mask;
-
-  // Premultiplied alpha output
-  fragColor = vec4(correctedColor * a, a);
+  fragColor = v_color * texelFetch(u_atlas, ivec3(v_texel), 0).r;
 }
 `
 
@@ -107,6 +70,8 @@ const ATLAS_ROUND = 64
 const ATLAS_TARGET_LAYERS = 8
 // the area may not raise the layer size above this, large layers leave wide gaps next to long lines
 const ATLAS_AREA_SIZE_CAP = 1024
+
+const align16 = (value: number) => (value + 15) & ~15
 
 interface AtlasTexture {
   texture: WebGLTexture
@@ -263,15 +228,20 @@ export class WebGL2Renderer extends WebGLRendererBase<WebGL2RenderingContext> {
 
     for (const img of images) {
       if (img.w > this.maxTextureSize || img.h > this.maxTextureSize) continue
+
+      // other widths can take twice as long to upload, the extra pixels are padding that libass allocates and are not drawn
+      const packW = Math.min(img.stride, align16(img.w))
+
       items.push({
         img,
+        packW,
         x: 0,
         y: 0,
         layer: 0,
         sourceKey: img.cache_id && `${img.cache_id}:${img.bitmap}:${img.w}:${img.h}:${img.stride}`
       })
-      maxDimension = Math.max(maxDimension, img.w, img.h)
-      totalArea += img.w * img.h
+      maxDimension = Math.max(maxDimension, packW, img.h)
+      totalArea += packW * img.h
     }
 
     if (items.length === 0) {
@@ -324,7 +294,7 @@ export class WebGL2Renderer extends WebGLRendererBase<WebGL2RenderingContext> {
     let instanceCount = 0
 
     // Upload textures
-    for (const { img, x, y, layer, sourceKey } of items) {
+    for (const { img, packW, x, y, layer, sourceKey } of items) {
       let cached = false
 
       if (sourceKey) {
@@ -340,7 +310,7 @@ export class WebGL2Renderer extends WebGLRendererBase<WebGL2RenderingContext> {
           this.gl.TEXTURE_2D_ARRAY,
           0,
           x, y, layer, // x, y, z offset
-          img.w,
+          packW,
           img.h,
           1, // depth (1 layer)
           this.gl.RED,
@@ -376,7 +346,7 @@ export class WebGL2Renderer extends WebGLRendererBase<WebGL2RenderingContext> {
       this.gl.bufferSubData(this.gl.ARRAY_BUFFER, 0, this.instanceBytes, 0, instanceCount * INSTANCE_STRIDE)
 
       // Single instanced draw call
-      this.gl.drawArraysInstanced(this.gl.TRIANGLES, 0, 6, instanceCount)
+      this.gl.drawArraysInstanced(this.gl.TRIANGLE_STRIP, 0, 4, instanceCount)
     }
 
     // Submit the queued commands before the task ends, so the compositor picks

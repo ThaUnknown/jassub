@@ -223,6 +223,20 @@ describe('worker', () => {
     }
   })
 
+  test('setTrack draws the last frame again at time 0', async () => {
+    const { jassub, renderer } = await create(EMPTY_ASS)
+    try {
+      // A video that is paused at the start sends no new frame, so only the redraw shows the new track.
+      await jassub.manualRender({ ...FRAME, mediaTime: 0 })
+      expect(await renderer._gpurender.uploadCache.size, 'the first track has no images').toBe(0)
+
+      await renderer.setTrack(track({ events: ['Default,,0,0,0,,paused'] }))
+      expect(await renderer._gpurender.uploadCache.size, 'the new track is drawn').toBeGreaterThan(0)
+    } finally {
+      await jassub.destroy()
+    }
+  })
+
   test('setTrack applies the color space of the new track', async () => {
     const text = 'Default,,0,0,0,,{\\1c&H0000FF&}red {\\1c&H00FF00&}green {\\1c&HFF0000&}blue'
     const plain = track({ scriptInfo: 'YCbCr Matrix: None', events: [text] })

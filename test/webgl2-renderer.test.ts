@@ -63,6 +63,26 @@ test('WebGL2 rounds the atlas layer size to 64, not to a power of 2', () => {
   }
 })
 
+test('WebGL2 rounds the upload width to 16 without a change to other images', () => {
+  const upload = vi.spyOn(WebGL2RenderingContext.prototype, 'texSubImage3D')
+  const renderer = new WebGL2Renderer(new OffscreenCanvas(TILE, TILE))
+  const stride = 32
+  // The row padding is opaque, so it shows if it is drawn or if it overwrites the empty image.
+  const opaque = { w: 10, h: 12, dst_x: 0, dst_y: 0, stride, color: 0xFFFFFF00, bitmap: 0, cache_id: 0 }
+  // The taller image gets the slot on the left, but the empty image uploads first.
+  const empty = { ...opaque, h: 11, dst_x: 32, bitmap: stride * 12 }
+  const heap = new Uint8Array(stride * (12 + 11)).fill(255, 0, stride * 12)
+
+  try {
+    renderer.render([empty, opaque], heap)
+    expect(upload.mock.calls.map(call => call[5]), 'upload widths').toEqual([16, 16])
+    expect(countOpaque(renderer.canvas)).toBe(10 * 12)
+  } finally {
+    upload.mockRestore()
+    renderer.destroy()
+  }
+})
+
 test('WebGL2 frees atlas layers that no frame used for a while', () => {
   const renderer = new WebGL2Renderer(new OffscreenCanvas(TILE * 2, TILE * 2))
   let now = 1000

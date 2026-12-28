@@ -73,7 +73,8 @@ function addSegment (segments: Skyline, { index, y }: Spot, w: number, h: number
 
 export interface AtlasItem {
   img: ASSImage
-  packW?: number
+  // the width in the atlas, at least the width of the image
+  packW: number
   sourceKey: string | 0
   x: number
   y: number
@@ -138,7 +139,7 @@ export class CanvasRendererBase {
         continue
       }
 
-      const w = (item.packW ?? img.w) + padding
+      const w = item.packW + padding
       const h = img.h + padding
 
       let layer = anyPage ? 0 : Math.max(0, pages.length - 1)

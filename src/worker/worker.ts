@@ -97,7 +97,7 @@ export class ASSRenderer {
     this._gpurender = WebGL2Renderer.isSupported(ctrl) ?? WebGL1Renderer.isSupported(ctrl) ?? new Canvas2DRenderer(ctrl)
 
     ctrl.addEventListener('webglcontextrestored', () => {
-      if (this._lastDrawTime) this._draw(this._lastDrawTime, true)
+      if (this._lastDrawTime != null) this._draw(this._lastDrawTime, true)
     })
 
     this._loadedInitialFonts = !data.fonts.length
@@ -217,7 +217,7 @@ export class ASSRenderer {
     this._gpurender.setColorConversion(new Float32Array(
       (subtitle && this._videoColorSpace && COLOR_CONVERSIONS[subtitle][this._videoColorSpace]) ?? IDENTITY_MATRIX
     ))
-    if (this._lastDrawTime) this._draw(this._lastDrawTime, true)
+    if (this._lastDrawTime != null) this._draw(this._lastDrawTime, true)
   }
 
   _defaultFont!: string
@@ -325,7 +325,8 @@ export class ASSRenderer {
       self.HEAPU8RAW.set(uint8, ptr)
       this._wasm.addFont('font-' + (this._fontId++), ptr, uint8.byteLength)
     }
-    this._wasm.reloadFonts()
+    // a reload opens every font again, so _loadInitialFonts reloads once after all the initial fonts
+    if (this._loadedInitialFonts) this._wasm.reloadFonts()
   }
 
   _resizeCanvas (width: number, height: number, videoWidth: number, videoHeight: number) {

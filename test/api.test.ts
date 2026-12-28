@@ -420,6 +420,33 @@ describe('event and style API', () => {
     }
   })
 
+  test('an event with a negative style is not drawn', async () => {
+    const { jassub, renderer, capture } = await create(track({ events: ['Default,,0,0,0,,text'] }))
+    try {
+      // This index is far before the styles, so a read of it is outside the WASM heap and fails the render.
+      await renderer.setEvent({ Style: -10_000_000 }, 0)
+      expect(opaquePixels(await capture())).toBe(0)
+
+      await renderer.setEvent({ Style: 1 }, 0)
+      expect(opaquePixels(await capture()), 'the event is drawn again with a valid style').toBeGreaterThan(0)
+    } finally {
+      await jassub.destroy()
+    }
+  })
+
+  test('createStyle without Name and FontName makes a usable style', async () => {
+    const { jassub, renderer, capture } = await create(track({ events: ['Default,,0,0,0,,text'] }))
+    try {
+      await renderer.createStyle({ FontSize: 48, ScaleX: 1, ScaleY: 1, PrimaryColour: 0xFFFFFF00, BorderStyle: 1, Alignment: 2 })
+      const styles = await renderer.getStyles()
+      expect(styles.at(-1)).toMatchObject({ Name: '', FontName: '' })
+
+      await renderer.setEvent({ Style: styles.length - 1 }, 0)
+      expect(opaquePixels(await capture()), 'the text uses the default font').toBeGreaterThan(0)
+    } finally {
+      await jassub.destroy()
+    }
+  })
   test('styleOverride without FontName renders text', async () => {
     const { jassub, renderer, capture } = await create(track({ events: ['Default,,0,0,0,,override'] }))
     try {

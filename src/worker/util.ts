@@ -79,4 +79,5 @@ export async function fetchtext (url: string) {
   return await res.text()
 }
 
-export const THREAD_COUNT = self.crossOriginIsolated ? Math.min(Math.max(1, navigator.hardwareConcurrency - 2), 8) : 1
+// the thread that calls libass renders too, so 7 threads fill 8 cores
+export const THREAD_COUNT = self.crossOriginIsolated ? Math.min(Math.max(1, navigator.hardwareConcurrency - 2), 7) : 1

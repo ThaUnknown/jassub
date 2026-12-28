@@ -407,7 +407,12 @@ public:
 
   bool createStyle(emscripten::val obj) {
     if (!track) return false;
-    return setStyle(ass_alloc_style(track), obj);
+    int sid = ass_alloc_style(track);
+    if (sid < 0) return false;
+    // libass reads the names of every style, so they can not be NULL
+    track->styles[sid].Name = strdup("");
+    track->styles[sid].FontName = strdup("");
+    return setStyle(sid, obj);
   }
 
   bool setStyle(int index, emscripten::val obj) {

@@ -142,9 +142,6 @@ private:
   ASS_Library *ass_library;
   ASS_Renderer *ass_renderer;
 
-  int canvas_w;
-  int canvas_h;
-
   char *defaultFont;
 
   std::vector<int32_t> frameImages;
@@ -157,8 +154,6 @@ public:
     ass_library = NULL;
     ass_renderer = NULL;
     track = NULL;
-    this->canvas_w = canvas_w;
-    this->canvas_h = canvas_h;
 
     defaultFont = copyString(df);
     ass_library = ass_library_init();
@@ -207,8 +202,6 @@ public:
   void resizeCanvas(int canvas_w, int canvas_h, int video_w, int video_h) {
     ass_set_storage_size(ass_renderer, video_w, video_h);
     ass_set_frame_size(ass_renderer, canvas_w, canvas_h);
-    this->canvas_h = canvas_h;
-    this->canvas_w = canvas_w;
   }
 
   emscripten::val rawRender(double tm, int force) {

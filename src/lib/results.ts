@@ -22,11 +22,11 @@ export interface Result {
 }
 
 export const results: Record<ResultKey, Result> = {
-  'jassub-variable': { frametime: 0.21 },
-  'jassub-high': { frametime: 0.15 },
-  'jassub-simple': { frametime: 1.65 },
-  'jassub-fate': { frametime: 1.97 },
-  'jassub-beastars': { frametime: 5.52 },
+  'jassub-variable': { frametime: 0.15 },
+  'jassub-high': { frametime: 0.21 },
+  'jassub-simple': { frametime: 1.59 },
+  'jassub-fate': { frametime: 1.85 },
+  'jassub-beastars': { frametime: 3.74 },
   'jassub-kusriya': { frametime: 5.27 },
   'jsso-variable': { frametime: 1, notes: ['*'] },
   'jsso-high': { frametime: 1, notes: ['*'] },

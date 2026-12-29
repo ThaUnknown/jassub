@@ -27,7 +27,7 @@ export const results: Record<ResultKey, Result> = {
   'jassub-simple': { frametime: 1.59 },
   'jassub-fate': { frametime: 1.85 },
   'jassub-beastars': { frametime: 3.74 },
-  'jassub-kusriya': { frametime: 5.27 },
+  'jassub-kusriya': { frametime: 4.73 },
   'jsso-variable': { frametime: 1, notes: ['*'] },
   'jsso-high': { frametime: 1, notes: ['*'] },
   'jsso-simple': { frametime: 24.95, notes: ['*'] },
@@ -57,5 +57,5 @@ export const results: Record<ResultKey, Result> = {
   'akarisub-simple': { frametime: 3.56 },
   'akarisub-fate': { frametime: 7.27 },
   'akarisub-beastars': { frametime: 14.62, notes: ['*', '+'] },
-  'akarisub-kusriya': { frametime: 33.04 }
+  'akarisub-kusriya': { frametime: 25.5 }
 }

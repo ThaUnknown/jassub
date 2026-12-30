@@ -336,6 +336,8 @@ export class WebGL2Renderer extends WebGLRendererBase<WebGL2RenderingContext> {
       this.instanceBytes[b + 3] = img.color & 0xFF
 
       instanceCount++
+      // start the uploads on the GPU while this loop still runs
+      if (instanceCount % 64 === 0) this.gl.flush()
     }
 
     this.gl.pixelStorei(this.gl.UNPACK_ROW_LENGTH, 0)

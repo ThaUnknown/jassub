@@ -24,8 +24,8 @@ importers:
         specifier: ^0.1.11
         version: 0.1.11
       jassub:
-        specifier: ^2.5.42
-        version: 2.5.42
+        specifier: ^2.5.43
+        version: 2.5.43
       lfa-ponyfill:
         specifier: ^1.1.1
         version: 1.1.1
@@ -1239,8 +1239,8 @@ packages:
   isexe@2.0.0:
     resolution: {integrity: sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw==}
 
-  jassub@2.5.42:
-    resolution: {integrity: sha512-grW1qtDFPOEvk4mWD23dcJMcHjo96NtGr2T240CXo6nxWJApCImi74NI0ph5yH3kLwd3NiyRSfWEX17iId3uUA==}
+  jassub@2.5.43:
+    resolution: {integrity: sha512-vQk5MFN1k5gxBDuAt3TTwlxzkngXXsOqU3rVRvquiKY60maOErqOfNfRdMgp5nsVRA/6jvinkH7HP1ATsatfcw==}
 
   js-yaml@4.3.2:
     resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
@@ -3027,7 +3027,7 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  jassub@2.5.42:
+  jassub@2.5.43:
     dependencies:
       abslink: 1.3.1
       lfa-ponyfill: 1.1.1

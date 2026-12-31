@@ -114,9 +114,9 @@ describe('client', () => {
     }
 
     try {
-      expect(await sentLimit(8), 'high memory').toBe(128)
+      expect(await sentLimit(8), 'high memory').toBe(64)
       expect(await sentLimit(2), 'low memory').toBe(32)
-      expect(await sentLimit(undefined), 'no deviceMemory API').toBe(128)
+      expect(await sentLimit(undefined), 'no deviceMemory API').toBe(64)
       expect(await sentLimit(2, 128), 'explicit limit wins').toBe(128)
       expect(await sentLimit(8, 0), 'explicit 0 keeps the libass default').toBe(0)
     } finally {

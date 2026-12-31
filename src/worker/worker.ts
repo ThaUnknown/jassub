@@ -322,6 +322,7 @@ export class ASSRenderer {
     // TODO: this should re-draw last frame!
     for (const uint8 of uint8s) {
       const ptr = this._malloc(uint8.byteLength) >>> 0
+      if (!ptr) throw new Error(`Out of memory: could not allocate ${uint8.byteLength} bytes for a font`)
       self.HEAPU8RAW.set(uint8, ptr)
       this._wasm.addFont('font-' + (this._fontId++), ptr, uint8.byteLength)
     }

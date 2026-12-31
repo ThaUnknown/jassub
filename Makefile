@@ -34,8 +34,9 @@ SIMD_ARGS = \
 	-mfma \
 	-mrelaxed-simd
 
-# mimalloc is faster, emmalloc keeps the heap 2 to 3 times smaller. At 4K with 8 threads emmalloc was about 20% slower on heavy TS
-# mimalloc grew the heap to the 2 GB maximum on 4K tracks, and 32-bit devices can not grow it past about 200 MB
+# mimalloc is faster with SIMD and many threads, emmalloc is 30 to 80% slower there when small allocations dominate
+# emmalloc keeps the heap 50 to 90 MB smaller, and without SIMD mimalloc is barely faster, so the legacy build uses emmalloc
+# mimalloc before emsdk 7 aligned each 16 MB arena to 16 MB, which wasted half of the heap
 ifeq (${MODERN},1)
 	WORKER_NAME = jassub-worker-modern
 	WORKER_ARGS = \
@@ -240,9 +241,8 @@ PERFORMANCE_ARGS = \
 		-s INVOKE_RUN=0 \
 		-s DISABLE_EXCEPTION_CATCHING=1 \
 		-s TEXTDECODER=2 \
-		-s INITIAL_MEMORY=64MB \
+		-s INITIAL_MEMORY=32MB \
 		-s DYNAMIC_EXECUTION=0 \
-		-s EMBIND_AOT=1 \
 		-s MINIMAL_RUNTIME_STREAMING_WASM_INSTANTIATION=1 \
 		-flto \
 		-fno-exceptions \
@@ -269,12 +269,16 @@ SIZE_ARGS = \
 		-s EXPORTED_RUNTIME_METHODS="[]" \
 		-s MINIMAL_RUNTIME=1 
 
-# mimalloc wrote out of bounds when one large allocation took the heap to about 4 GB, a heap of 3.9 GB still works
+# emmalloc, which mimalloc also gets its memory from, returns memory past the end of the heap if address + size exceeds 4 GB
+# libass allocates less than 2 GB at once, so this can not happen with a maximum of 2 GB
 MEMORY_ARGS = \
-		-s MAXIMUM_MEMORY=3584MB
+		-s MAXIMUM_MEMORY=2GB \
+		-s MEMORY_GROWTH_LINEAR_STEP=4MB
 
 # args that are required for this to even work at all
+# emsdk 7 targets Chrome 93 by default and uses Object.hasOwn, which Chrome 85 does not have
 COMPAT_ARGS = \
+		-s MIN_CHROME_VERSION=85 \
 		-s WASM=1 \
 		-s EXPORTED_FUNCTIONS="['_malloc']" \
 		-s EXPORT_KEEPALIVE=1 \
@@ -293,7 +297,7 @@ src/wasm/$(WORKER_NAME).js: src/JASSUB.cpp src/worker/pre-worker.js src/worker/e
 		--extern-pre-js src/worker/extern-pre-worker.js \
 		--pre-js src/worker/pre-worker.js \
 		--emit-tsd='types.d.ts' \
-		-s ENVIRONMENT=worker \
+		-s ENVIRONMENT=web,worker \
 		-s EXIT_RUNTIME=0 \
 		-s ALLOW_MEMORY_GROWTH=1 \
 		$(MEMORY_ARGS) \

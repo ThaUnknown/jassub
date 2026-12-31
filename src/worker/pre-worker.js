@@ -1,13 +1,8 @@
 // @ts-nocheck
 // very cursed patches/fixes for emscripten
 
-// must be loaded before the emscripten module... minimalRuntime causes this....
-var asm = null
+// MINIMAL_RUNTIME assigns _scriptName in a worker, but with EXPORT_ES6 it does not declare it, and a module throws on that
 var _scriptName
-
-// Emscripten MINIMAL_RUNTIME marks workers as web, which disables blocking
-// waits. A worker can block, so clear the web flag before the runtime starts.
-ENVIRONMENT_IS_WEB = false
 
 // Publish the heap for the renderers, which run outside the module scope
 updateMemoryViews = (o => () => {
@@ -33,16 +28,4 @@ if (!self.name.startsWith('em-pthread')) {
       })
     }
   }
-}
-
-// EM_ASM_PTR generates different code indices per build variant.
-// The Proxy defaultsto the equivalent inline behavior.
-const _origLoadModule = loadModule
-loadModule = function () {
-  _origLoadModule()
-  ASM_CONSTS = new Proxy({}, {
-    get () {
-      return $0 => stringToNewUTF8(Emval.toValue($0))
-    }
-  })
 }

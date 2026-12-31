@@ -110,7 +110,7 @@ export default class JASSUB {
     const normal = opts.wasmUrl ?? new URL('./wasm/jassub-worker.wasm', import.meta.url).href
     const modernWorker = opts.modernWasmWorkerUrl ?? new URL('./wasm/jassub-worker-modern.js', import.meta.url).href
     const normalWorker = opts.wasmWorkerUrl ?? new URL('./wasm/jassub-worker.js', import.meta.url).href
-    // the modern build uses mimalloc, which is faster but grows the heap 2 to 3 times more, so low memory devices use the legacy build
+    // the modern build uses mimalloc, which is faster but needs a larger heap than the emmalloc of the legacy build, so low memory devices use the legacy build
     const useModern = !!JASSUB._supportsSIMD && (navigator.deviceMemory ?? Infinity) > 2
 
     const availableFonts = { ...opts.availableFonts }
@@ -130,8 +130,8 @@ export default class JASSUB {
         availableFonts,
         defaultFont: opts.defaultFont ?? 'liberation sans',
         debug: !!opts.debug,
-        libassMemoryLimit: opts.libassMemoryLimit ?? ((navigator.deviceMemory ?? Infinity) <= 2 ? 32 : 128),
-        libassGlyphLimit: opts.libassGlyphLimit ?? ((navigator.deviceMemory ?? Infinity) <= 2 ? 1000 : 3000),
+        libassMemoryLimit: opts.libassMemoryLimit ?? ((navigator.deviceMemory ?? Infinity) <= 2 ? 32 : 64),
+        libassGlyphLimit: opts.libassGlyphLimit ?? 0,
         queryFonts: opts.queryFonts ?? 'local'
       },
       proxy(font => this._getLocalFont(font)),
